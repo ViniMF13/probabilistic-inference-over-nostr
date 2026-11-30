@@ -1,0 +1,17 @@
+{
+  "name": "Punk Science",
+  "description": "Relay operated by Punk Science Studios Inc. Members only, except Canban boards, which any signed-in key may use.",
+  "pubkey": "c14156fdd00160ff55221dadd8616475a318f6d8ca17392dc9ea513b2bac38fe",
+  "contact": "mailto:darryl@punkscience.ca",
+  "supported_nips": [
+    1,
+    11,
+    42,
+    70,
+    86,
+    40,
+    9
+  ],
+  "software": "https://pkg.go.dev/fiatjaf.com/nostr/khatru",
+  "version": "n/a"
+}

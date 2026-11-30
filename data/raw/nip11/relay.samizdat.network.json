@@ -1,0 +1,44 @@
+{
+  "supported_nips": [
+    1,
+    4,
+    11,
+    40,
+    42,
+    45,
+    50,
+    59,
+    65,
+    70,
+    77
+  ],
+  "software": "chorus",
+  "version": "2.0.2",
+  "name": "samizdat",
+  "description": "Relay privado da comunidade samizdat. Somente membros leem e escrevem; perfil e listas de contato sao publicos.",
+  "icon": "https://relay.samizdat.network/c59ccbba9188ec5bd9a8946dea6c046fef5546f325395aa95de80fc46d7a4387.png",
+  "pubkey": "7e671aa64e60c2748b538d62d26a422c6c650f17eb8ac8c1421f3d5996772b21",
+  "limitation": {
+    "payment_required": false,
+    "auth_required": false,
+    "restricted_writes": true,
+    "max_message_length": 1048576,
+    "max_subscriptions": 128
+  },
+  "retention": [
+    {
+      "time": null
+    }
+  ],
+  "services": {
+    "public": [
+      "ephemeral",
+      "directory"
+    ],
+    "private": [
+      "outbox",
+      "inbox"
+    ],
+    "paid": []
+  }
+}

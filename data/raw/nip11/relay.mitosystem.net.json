@@ -1,0 +1,50 @@
+{
+  "contact": "mailto:admin@mitosystem.net",
+  "description": "Relay Nostr da MitoSystem, sem spam. Leitura livre; para publicar, assinatura pela Lightning: 2.000 sats por mês, 5.000 por 3 meses ou 18.000 por 12 meses, em https://relay.mitosystem.net",
+  "limitation": {
+    "max_limit": 500,
+    "max_message_length": 131072,
+    "max_subscriptions": 200,
+    "payment_required": true,
+    "restricted_writes": true,
+    "auth_required": false
+  },
+  "name": "MitoSystem Relay",
+  "negentropy": 1,
+  "pubkey": "2a0e2f2e895f2be86c98bded417d458da3c85df6bd2aad151522926938ab65db",
+  "software": "git+https://github.com/hoytech/strfry.git",
+  "supported_nips": [
+    1,
+    2,
+    4,
+    9,
+    11,
+    28,
+    40,
+    45,
+    59,
+    70,
+    77
+  ],
+  "version": "1.1.2-148-g4cd3cf6",
+  "payments_url": "https://relay.mitosystem.net",
+  "fees": {
+    "subscription": [
+      {
+        "amount": 2000000,
+        "unit": "msats",
+        "period": 2592000
+      },
+      {
+        "amount": 5000000,
+        "unit": "msats",
+        "period": 7776000
+      },
+      {
+        "amount": 18000000,
+        "unit": "msats",
+        "period": 31104000
+      }
+    ]
+  }
+}

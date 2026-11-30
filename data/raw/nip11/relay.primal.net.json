@@ -1,0 +1,26 @@
+{
+  "contact": "primal.net",
+  "description": "Primal Public Relay",
+  "icon": "https://blossom.primal.net/4aa623c632c62f0ae442547e263931ca58c58acf79c718f79ba943e4591c6076.png",
+  "limitation": {
+    "max_limit": 500,
+    "max_message_length": 1000000,
+    "max_subscriptions": 20
+  },
+  "name": "Primal Public Relay",
+  "negentropy": 1,
+  "pubkey": "dd9b989dfe5e0840a92538f3e9f84f674e5f17ab05932efbacb4d8e6c905f302",
+  "software": "git+https://github.com/hoytech/strfry.git",
+  "supported_nips": [
+    1,
+    2,
+    4,
+    9,
+    11,
+    28,
+    40,
+    45,
+    70
+  ],
+  "version": "1.1.3"
+}

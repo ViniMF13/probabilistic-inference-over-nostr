@@ -1,0 +1,14 @@
+{
+  "name": "utxo WoT relay",
+  "description": "Only notes in utxo WoT",
+  "pubkey": "e2ccf7cf20403f3f2a4a55b328f0de3be38558a7d5f33632fdaaefc726c1c8eb",
+  "contact": "https://utxo.one",
+  "supported_nips": [
+    40,
+    9,
+    45
+  ],
+  "software": "https://github.com/barrydeen/wot-relay",
+  "version": "0.2.1",
+  "icon": "https://nostr.build/i/53866b44135a27d624e99c6165cabd76ac8f72797209700acb189fce75021f47.jpg"
+}

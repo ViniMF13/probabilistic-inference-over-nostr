@@ -1,0 +1,27 @@
+{
+  "contact": "admin@offchain.pub",
+  "description": "public nostr relay running strfry",
+  "icon": "https://offchain.pub/favicon.ico",
+  "limitation": {
+    "max_limit": 500,
+    "max_message_length": 131072,
+    "max_subscriptions": 20
+  },
+  "name": "offchain.pub",
+  "negentropy": 1,
+  "pubkey": "ece3317bf8163930b5dafae50596b740b0608433b78568886a9a712a91a5d59b",
+  "software": "git+https://github.com/hoytech/strfry.git",
+  "supported_nips": [
+    1,
+    2,
+    4,
+    9,
+    11,
+    28,
+    40,
+    45,
+    70,
+    77
+  ],
+  "version": "1.1.3"
+}

@@ -1,0 +1,91 @@
+{
+  "name": "Buzz Relay",
+  "description": "Buzz — private team communication relay",
+  "pubkey": null,
+  "contact": null,
+  "supported_nips": [
+    1,
+    2,
+    10,
+    11,
+    16,
+    17,
+    23,
+    25,
+    29,
+    33,
+    38,
+    42,
+    50,
+    56
+  ],
+  "supported_extensions": [
+    "nip-er",
+    "nip-pl"
+  ],
+  "push": {
+    "app_profiles": [
+      {
+        "id": "buzz-ios-production",
+        "transport": "apns"
+      },
+      {
+        "id": "buzz-ios-sandbox",
+        "transport": "apns"
+      }
+    ],
+    "class_support": {
+      "apns": [
+        "silent",
+        "default",
+        "time_sensitive"
+      ]
+    },
+    "h_grammar": "uuid-v4-lowercase",
+    "keys": [
+      {
+        "current": true,
+        "id": "relay-v1",
+        "pubkey": "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798"
+      }
+    ],
+    "limitation": {
+      "max_authors": 20,
+      "max_content_len": 65536,
+      "max_endpoint_len": 4096,
+      "max_h": 50,
+      "max_ignore": 8,
+      "max_kinds": 16,
+      "max_lease_ttl": 2592000,
+      "max_leases_per_pubkey": 16,
+      "max_plaintext_len": 32768,
+      "max_string_len": 512,
+      "max_subscriptions_per_lease": 16,
+      "max_tag_values": 20
+    },
+    "origin": "ws://buzz.akashatech.cloud",
+    "push_kinds": [
+      7,
+      9,
+      1059,
+      40007,
+      46010
+    ],
+    "urgent_kinds": []
+  },
+  "software": "https://github.com/block/buzz",
+  "version": "0.2.1",
+  "limitation": {
+    "max_message_length": 524288,
+    "max_subscriptions": 1024,
+    "max_filters": 10,
+    "max_limit": 1000,
+    "max_subid_length": 256,
+    "min_pow_difficulty": null,
+    "auth_required": true,
+    "payment_required": false,
+    "restricted_writes": true,
+    "due_delivery_mode": "push",
+    "max_not_before_delta": 31536000
+  }
+}

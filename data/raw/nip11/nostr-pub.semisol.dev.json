@@ -1,0 +1,19 @@
+{
+  "name": "✨ nostr.land",
+  "description": "✨ the leading Nostr relay powered by NFDB\n🌐 connected to fi-transitory-01",
+  "pubkey": "52b4a076bcbbbdc3a1aefa3735816cf74993b1b8db202b01c883c58be7fad8bd",
+  "software": "NFDB",
+  "icon": "https://i.nostr.build/j6xguiCQRrdk6MsL.jpg",
+  "supported_nips": [],
+  "version": "2.0 γ5",
+  "limitation": {
+    "payment_required": true,
+    "max_message_length": 65535,
+    "max_event_tags": 2000,
+    "max_subscriptions": 200,
+    "auth_required": false
+  },
+  "payments_url": "https://nostr.land",
+  "canonical_url": "wss://nostr.land",
+  "terms_of_service": "https://nostr.land/terms"
+}

@@ -1,0 +1,39 @@
+{
+  "name": "the fiatjaf pyramid",
+  "pubkey": "3bf0c63fcb93463407af97a5e5ee64fa883d107ef9e558472c4eb9aaaefa459d",
+  "self": "d3ec99129351430a6d83a2a2494a48eeafc293986a50f3dce5324e8980e21d05",
+  "supported_nips": [
+    1,
+    11,
+    42,
+    70,
+    86,
+    34,
+    40,
+    9,
+    45,
+    77,
+    43,
+    50,
+    29,
+    16,
+    63
+  ],
+  "software": "https://github.com/fiatjaf/pyramid",
+  "version": "v1.5.0",
+  "limitation": {
+    "max_message_length": 10000,
+    "max_subscriptions": 600,
+    "max_limit": 500,
+    "max_event_tags": 14,
+    "created_at_lower_limit": 0,
+    "created_at_upper_limit": 0,
+    "auth_required": false,
+    "payment_required": false,
+    "restricted_writes": true
+  },
+  "icon": "https://image.nostr.build/62d27ca54b34af72756ea40fdfd58e2ee9962db225ccc636f4d68c67ef24d6e7.png",
+  "supported_grasps": [
+    "GRASP-01"
+  ]
+}
