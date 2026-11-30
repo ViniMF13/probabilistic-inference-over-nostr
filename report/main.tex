@@ -1,0 +1,330 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\geometry{margin=2.4cm}
+\graphicspath{{figures/}}
+
+\title{\textbf{Inferência Probabilística e Análise Causal sobre Eventos do Protocolo Nostr}\\[0.4em]
+\large Trabalho Prático III --- Fundamentos de Inteligência Artificial (Engenharia de Sistemas --- UFMG)}
+\author{Vinícius\\[0.2em]
+\small Departamento de Engenharia Elétrica --- Universidade Federal de Minas Gerais (UFMG)}
+\date{Novembro de 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+O protocolo Nostr desacopla identidade criptográfica (\texttt{secp256k1} / assinaturas Schnorr) do armazenamento distribuído de mensagens em relays independentes, transferindo para cada operador a decisão de admissão contra \textit{burst spam} sem recorrer a uma autoridade central. Este trabalho modela a dinâmica de curadoria, propagação multi-relay, Prova de Trabalho (NIP-13) e engajamento como uma Rede Bayesiana discreta de 13 variáveis construída a partir de uma coleta primária em 9 relays simétricos (20.944 eventos \texttt{kind: 1}, 4.732 autores únicos e um grafo \textit{Web of Trust} de 117.322 chaves públicas em dois saltos). Confronta-se um Grafo Acíclico Dirigido (DAG) elicitado manualmente (21 arestas, $\text{BIC} = -153.289{,}16$) contra duas famílias de aprendizado estrutural: \textit{Hill-Climbing} com escore BIC (42 arestas, $\text{BIC} = -129.278{,}72$) e o Algoritmo PC baseado em restrições (50 arestas, $\text{BIC} = -412.133{,}94$). Demonstra-se que a estimação Bayesiana com \textit{prior} BDeu ($\text{ESS}=10$) elimina todas as 93 células zeradas (9,91\%) produzidas pela Máxima Verossimilhança (MLE). Por meio de inferência exata (\textit{Variable Elimination}), extração de \textit{Markov Blanket}, análise de sensibilidade e intervenções contrafactuais (\textit{do-calculus}), evidencia-se que o pertencimento ao 1º grau da \textit{Web of Trust} é o principal vetor de aceitação em relays curados ($50{,}82\%$ vs.\ $0{,}05\%$ fora da WoT), que a adoção de PoW (NIP-13) eleva a aceitação periférica a patamar comparável ao 2º grau da WoT ($5{,}45\%$ vs.\ $5{,}86\%$) e que a ausência de restrições de ordenamento causal no aprendizado estrutural puramente observacional distorce estimativas intervencionistas de variáveis com orientação invertida.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+% ==============================================================================
+\section{Tarefa 1: Definição do Problema, Coleta de Dados e Pré-processamento}
+% ==============================================================================
+
+\subsection{Contexto do Problema e Perguntas de Interesse}
+
+No protocolo Nostr (\textit{Notes and Other Stuff Transmitted by Relays})~\cite{nostr_nips}, cada usuário é identificado exclusivamente por um par de chaves na curva elíptica \texttt{secp256k1}, publicando eventos JSON imutáveis assinados via Schnorr (NIP-01) para um conjunto livre de servidores WebSocket denominados \textit{relays}. Por ser uma rede despermissionada e de custo marginal próximo de zero para a geração de novas identidades (ataques Sybil), relays abertos sofrem continuamente com tráfego automatizado em rajadas (\textit{burst spam}). Em contrapartida, relays curados ou pagos adotam políticas de filtragem baseadas em pagamento via Lightning Network, listas brancas de \textit{Web of Trust} (WoT) ou Prova de Trabalho computacional (NIP-13).
+
+A modelagem desse ecossistema por meio de Redes Bayesianas permite representar de forma compacta e auditável a distribuição de probabilidade conjunta entre sinais de identidade do autor, estrutura sintática do evento e desfechos observados na rede, respondendo a três perguntas centrais de Engenharia de Sistemas:
+
+\begin{enumerate}
+    \item \textbf{Inferência Preditiva (Alavancagem de PoW vs.\ WoT):} Qual a probabilidade de um evento publicado por um autor fora da \textit{Web of Trust} ser aceito em relays curados (\texttt{accepted\_curated}) e atingir propagação ampla (\texttt{relay\_reach}) caso anexe Prova de Trabalho (NIP-13)?
+    \item \textbf{Inferência Diagnóstica (Assinatura Comportamental do Ruído):} Dada a evidência de que um evento ficou restrito a um único relay aberto e não recebeu engajamento nas primeiras 6 horas, qual a distribuição posterior para o padrão de rajada (\texttt{author\_burst\_rate}), excesso de tags (\texttt{tag\_count}) e pertencimento à WoT (\texttt{author\_in\_wot})?
+    \item \textbf{Explicabilidade e Causalidade (\textit{Markov Blanket} e Contrafactuais):} Qual é o \textit{Markov Blanket} mínimo que um relay precisa inspecionar para decidir sobre a aceitação de um evento, e qual a diferença entre o efeito observacional e o efeito contrafactual (\textit{do-calculus}) de exigir PoW versus pertencimento à WoT?
+\end{enumerate}
+
+\subsection{Desenho Amostral, Painel Simétrico e Controle de Vieses}
+
+Os dados foram coletados diretamente da rede Nostr em produção entre 21 e 29 de novembro de 2026 por meio de um pipeline assíncrono em Python (\texttt{asyncio}, \texttt{websockets} e \texttt{aiohttp}) persistido em SQLite em modo WAL (\textit{Write-Ahead Logging}). O desenho amostral incorporou quatro salvaguardas metodológicas contra vieses comuns em telemetria de redes P2P:
+
+\begin{itemize}
+    \item \textbf{Auditoria NIP-11 e Desduplicação de Infraestrutura:} Antes da coleta, os metadados NIP-11 de cada servidor foram inspecionados via HTTP. A auditoria da chave administrativa (\texttt{pubkey}) revelou que \texttt{wss://nostr-pub.semisol.dev} compartilhava exatamente a mesma infraestrutura (\texttt{NFDB / fi-transitory}) de \texttt{wss://eden.nostr.land}, motivando sua exclusão para evitar contagem dupla em \texttt{relay\_reach}. Relays agregadores (ex.: \texttt{relay.primal.net}) também foram excluídos do painel.
+    \item \textbf{Painel Simétrico de 9 Relays:} A coleta bruta capturou 38.541 eventos \texttt{kind: 1} distintos (8.753 autores). Durante a verificação retrospectiva por \texttt{event\_id} (\texttt{verify\_sightings.py}), três relays falharam no primeiro lote por indisponibilidade (\texttt{HTTP 503} ou queda de socket) e foram removidos do denominador final. Restou um painel estritamente simétrico de \textbf{9 relays} que concluíram 100\% dos lotes: cinco abertos (\texttt{nos.lol}, \texttt{offchain.pub}, \texttt{nostr.mom}, \texttt{yabu.me}, \texttt{nostr.bitcoiner.social}) e quatro curados/pagos/WoT (\texttt{nostr.wine}, \texttt{eden.nostr.land}, \texttt{pyramid.fiatjaf.com}, \texttt{wot.utxo.one}). A auditoria das listas Outbox (NIP-65) coletadas comprovou que \textbf{90,45\%} dos autores com NIP-65 ativo (1.297 de 1.434) declaram ao menos um relay desse painel, atestando sua representatividade empírica.
+    \item \textbf{Amostragem Estratificada (Caso-Controle) para a Classe Rara:} Como notas aceitas em relays pagos representam menos de 0,5\% do fluxo bruto global, combinou-se escuta passiva em tempo real com \textit{backfill} histórico nos relays curados, elevando a proporção amostral de \texttt{accepted\_curated = Sim} para 18,93\% e garantindo poder estatístico para o aprendizado estrutural.
+    \item \textbf{Controle de Censura à Direita e Janelas Fixas:} Para nivelar eventos oriundos do \textit{backfill} e do \textit{stream} sob a mesma régua temporal, descartaram-se eventos com idade inferior a 6 horas (\texttt{created\_at} $\le t_{\text{coleta}} - 6\text{h}$), contabilizando-se apenas interações (respostas \texttt{kind: 1}, reações \texttt{kind: 7} e Zaps \texttt{kind: 9735}) ocorridas estritamente na janela fixa $[t_0, t_0 + 6\text{h}]$. De modo análogo, \texttt{author\_burst\_rate} foi computado em janela deslizante local de 60 minutos ($[t_0 - 30\text{min}, t_0 + 30\text{min}]$) via busca binária.
+\end{itemize}
+
+O grafo \textit{Web of Trust} foi construído via busca em largura (BFS) sobre eventos de lista de contatos (\texttt{kind: 3}, NIP-02) a partir de 30 chaves sementes (Hop 0), expandindo-se para 7.567 chaves no Hop 1 e 109.725 chaves no Hop 2 (total de \textbf{117.322 nós}). Após a aplicação do painel simétrico e do corte anti-censura, o conjunto tabular final totalizou \textbf{20.944 eventos} publicados por \textbf{4.732 autores únicos}. O banco SQLite bruto foi omitido do repositório por restrição de tamanho, mantendo-se versionado o dataset final discretizado e todo o código reprodutível de coleta e modelagem.
+
+\subsection{Variáveis, Discretização e Distribuições Marginais}
+
+O domínio foi modelado em \textbf{13 variáveis discretas} organizadas em três camadas conceituais: Autor (5), Evento (5) e Desfecho de Rede (3). A validação de \texttt{has\_pow\_nip13} exigiu presença da tag \texttt{nonce} acompanhada da verificação criptográfica real de ao menos 8 \textit{leading zero bits} no hash SHA-256 do \texttt{event.id} (respeitando o compromisso de dificuldade alvo do NIP-13). As três variáveis contínuas foram discretizadas em três faixas:
+\begin{itemize}
+    \item \texttt{content\_length} (tercis via \texttt{qcut}): \texttt{Baixo} ($\le 65$ caracteres), \texttt{Medio} ($(65, 162]$) e \texttt{Alto} ($> 162$, máximo $31.980$).
+    \item \texttt{tag\_count} (tercis via \texttt{qcut}): \texttt{Baixo} ($\le 2$ tags), \texttt{Medio} ($3$ tags) e \texttt{Alto} ($> 3$, máximo $53$).
+    \item \texttt{author\_burst\_rate} (quantil com tratamento de empate no mínimo): \texttt{Baixo} ($\le 1$ nota em 60 min), \texttt{Medio} ($(1, 8]$ notas) e \texttt{Alto} ($> 8$ notas, máximo $207$).
+\end{itemize}
+
+A Tabela~\ref{tab:marginals} sintetiza a distribuição marginal empírica das 13 variáveis no conjunto final.
+
+\begin{table}[H]
+\centering
+\caption{Distribuição marginal das 13 variáveis discretas no conjunto final ($N = 20.944$ eventos; 4.732 autores).}
+\label{tab:marginals}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Camada} & \textbf{Variável} & \textbf{Estados e Frequências Empíricas (\% / Contagem)} \\
+\midrule
+Autor & \texttt{author\_in\_wot} & \texttt{Fora}: 42,98\% (9.001) \quad \texttt{1\_grau}: 31,62\% (6.622) \quad \texttt{2\_grau}: 25,41\% (5.321) \\
+Autor & \texttt{author\_has\_profile} & \texttt{Sim}: 62,09\% (13.005) \quad \texttt{Nao}: 37,91\% (7.939) \\
+Autor & \texttt{author\_has\_nip05} & \texttt{Nao}: 62,22\% (13.032) \quad \texttt{Sim}: 37,78\% (7.912) \\
+Autor & \texttt{author\_uses\_nip65} & \texttt{Nao}: 55,82\% (11.690) \quad \texttt{Sim}: 44,18\% (9.254) \\
+Autor & \texttt{author\_burst\_rate} & \texttt{Baixo}: 34,52\% (7.230) \quad \texttt{Medio}: 33,59\% (7.036) \quad \texttt{Alto}: 31,89\% (6.678) \\
+\midrule
+Evento & \texttt{is\_reply} & \texttt{Nao}: 71,97\% (15.073) \quad \texttt{Sim}: 28,03\% (5.871) \\
+Evento & \texttt{has\_pow\_nip13} & \texttt{Nao}: 95,12\% (19.921) \quad \texttt{Sim}: 4,88\% (1.023) \\
+Evento & \texttt{tag\_count} & \texttt{Baixo}: 65,48\% (13.714) \quad \texttt{Medio}: 8,46\% (1.772) \quad \texttt{Alto}: 26,06\% (5.458) \\
+Evento & \texttt{content\_length} & \texttt{Baixo}: 34,13\% (7.148) \quad \texttt{Medio}: 32,58\% (6.823) \quad \texttt{Alto}: 33,29\% (6.973) \\
+Evento & \texttt{has\_url\_or\_media} & \texttt{Nao}: 66,39\% (13.905) \quad \texttt{Sim}: 33,61\% (7.039) \\
+\midrule
+Desfecho & \texttt{accepted\_curated} & \texttt{Nao}: 81,07\% (16.980) \quad \texttt{Sim}: 18,93\% (3.964) \\
+Desfecho & \texttt{relay\_reach} & \texttt{Isolado}: 58,13\% (12.174) \quad \texttt{Moderado}: 18,71\% (3.919) \quad \texttt{Amplo}: 23,16\% (4.851) \\
+Desfecho & \texttt{has\_engagement} & \texttt{Nao}: 75,93\% (15.903) \quad \texttt{Sim}: 24,07\% (5.041) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ==============================================================================
+\section{Tarefa 2: Elicitação Manual da Estrutura Causal}
+% ==============================================================================
+
+\subsection{Justificativa Arquitetural das Relações Direcionadas}
+
+Sem estrutura gráfica, a distribuição conjunta sobre 8 variáveis binárias e 5 ternárias exigiria $2^8 \times 3^5 - 1 = 62.207$ parâmetros independentes. Pela Condição de Markov Local~\cite{koller2009probabilistic,pearl1988probabilistic}, a Rede Bayesiana fatora essa conjunta como $P(X_1,\dots,X_{13}) = \prod_{i=1}^{13} P(X_i \mid \text{Pais}(X_i))$. O DAG manual (\texttt{config/dag\_manual.yaml}, Figura~\ref{fig:dag_manual}) contém \textbf{21 arestas} estruturadas segundo o fluxo causal físico do protocolo:
+
+\begin{itemize}
+    \item \textbf{Camada de Identidade:} \texttt{author\_in\_wot} atua como nó raiz que influencia a maturidade de perfil (\texttt{author\_has\_profile}), o roteamento Outbox (\texttt{author\_uses\_nip65}) e a taxa de envio (\texttt{author\_burst\_rate}). A aresta $\texttt{author\_has\_profile} \to \texttt{author\_has\_nip05}$ codifica uma restrição sintática direta do protocolo, pois o identificador DNS reside no JSON do \texttt{kind: 0}.
+    \item \textbf{Camada Estrutural do Evento:} Rajadas automatizadas (\texttt{author\_burst\_rate}) induzem excesso de tags (\texttt{tag\_count}) e links promocionais (\texttt{has\_url\_or\_media}). A variável \texttt{is\_reply} entra como controle sintático sobre \texttt{tag\_count} e \texttt{content\_length} para distinguir threads legítimas (NIP-10) de \textit{tag-spamming}. O nó \texttt{has\_pow\_nip13} entra como escolha exógena do emissor.
+    \item \textbf{Camada de Desfecho:} \texttt{accepted\_curated} recebe cinco sinais de admissão (\texttt{author\_in\_wot}, \texttt{author\_has\_nip05}, \texttt{author\_burst\_rate}, \texttt{has\_pow\_nip13} e \texttt{tag\_count}). A aceitação em relays curados, somada à WoT e ao uso de NIP-65, impulsiona o alcance (\texttt{relay\_reach}), que por sua vez viabiliza o engajamento (\texttt{has\_engagement}) em conjunto com o conteúdo (\texttt{content\_length}, \texttt{has\_url\_or\_media}).
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{dag_manual.pdf}
+    \caption{DAG elicitado manualmente a partir da especificação do protocolo Nostr (21 arestas; $\text{BIC} = -153.289{,}16$). Azul: Autor; Amarelo: Evento; Verde: Desfecho.}
+    \label{fig:dag_manual}
+\end{figure}
+
+\subsection{Propriedades de d-Separação no Modelo Manual}
+
+O DAG elicitado satisfaz explicitamente os três padrões canônicos de fluxo informacional~\cite{pearl1988probabilistic,russell2021artificial}, verificados computacionalmente via \texttt{pgmpy}~\cite{ankan2015pgmpy}:
+\begin{enumerate}
+    \item \textbf{Cadeia ($\texttt{author\_in\_wot} \to \texttt{author\_has\_profile} \to \texttt{author\_has\_nip05}$):} d-conectados sem evidência (\texttt{True}), mas d-separados ao condicionar em \texttt{author\_has\_profile} (\texttt{False}).
+    \item \textbf{Causa Comum ($\texttt{tag\_count} \leftarrow \texttt{author\_burst\_rate} \to \texttt{has\_url\_or\_media}$):} correlacionados marginalmente (\texttt{True}), tornando-se condicionalmente independentes dado \texttt{author\_burst\_rate} (\texttt{False}).
+    \item \textbf{Colisor / Estrutura em V ($\texttt{has\_pow\_nip13} \to \texttt{accepted\_curated} \leftarrow \texttt{author\_in\_wot}$):} independentes a priori (\texttt{False}), tornando-se dependentes ao observar o efeito comum \texttt{accepted\_curated} (\texttt{True}), o que habilita o mecanismo de \textit{explaining away}.
+\end{enumerate}
+
+% ==============================================================================
+\section{Tarefa 3: Aprendizado Estrutural e Comparação Crítica}
+% ==============================================================================
+
+A estrutura manual foi confrontada com dois algoritmos representativos de paradigmas opostos implementados em \texttt{pgmpy}: (i) \textbf{Hill-Climbing com escore BIC} (\textit{score-based}, com limite \texttt{max\_indegree = 4} para conter explosão exponencial de CPTs), maximizando $\text{BIC}(G) = \log P(D \mid \hat{\theta}_G) - \frac{k_G}{2}\log n$~\cite{schwarz1978estimating}; e (ii) \textbf{Algoritmo PC} (\textit{constraint-based}, variante paralela, teste qui-quadrado com $\alpha = 0{,}001$ e \texttt{max\_cond\_vars = 3})~\cite{spirtes2000causation}. As Figuras~\ref{fig:dag_hc} e~\ref{fig:dag_pc} exibem os grafos aprendidos e a Tabela~\ref{tab:structure_comp} consolida as métricas comparativas.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{dag_hc_bic.pdf}
+    \caption{Estrutura aprendida via Hill-Climbing + BIC (\texttt{max\_indegree = 4}; 42 arestas; $\text{BIC} = -129.278{,}72$; tempo de execução: 6,84~s).}
+    \label{fig:dag_hc}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{dag_pc.pdf}
+    \caption{Estrutura aprendida via Algoritmo PC ($\chi^2$, $\alpha = 0{,}001$, \texttt{max\_cond\_vars = 3}; 50 arestas; $\text{BIC} = -412.133{,}94$; tempo de execução: 1.309,28~s).}
+    \label{fig:dag_pc}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Comparação quantitativa entre o DAG manual e as estruturas aprendidas pelos métodos Hill-Climbing+BIC e PC.}
+\label{tab:structure_comp}
+\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Estrutura} & \textbf{Arestas} & \textbf{Score BIC} & \textbf{Tempo (s)} & \textbf{SHD vs.\ Manual} & \textbf{F1 Esqueleto vs.\ Manual} & \textbf{Recall Esqueleto} \\
+\midrule
+DAG Manual (Tarefa 2) & 21 & $-153.289{,}16$ & --- & 0 & 1,0000 & 1,0000 \\
+Hill-Climbing + BIC & 42 & $\mathbf{-129.278{,}72}$ & 6,84 & 43 & 0,4127 & 0,6190 \\
+Algoritmo PC ($\chi^2$) & 50 & $-412.133{,}94$ & 1.309,28 & 50 & 0,4225 & 0,7143 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Análise das Divergências Estruturais e Limites Observacionais}
+
+Quatro conclusões centrais emergem da comparação entre os três modelos:
+
+\begin{enumerate}
+    \item \textbf{Superioridade estatística do Hill-Climbing + BIC:} O grafo \texttt{hc\_bic} atingiu um ganho de \textbf{+24.010,44} pontos no escore BIC em relação ao DAG manual, rodando em apenas 6,84~s. O esqueleto manual mostrou-se excessivamente esparso frente à forte interdependência real entre atributos de identidade (ex.: a cadeia $\texttt{author\_in\_wot} \to \texttt{author\_has\_profile} \to \texttt{author\_has\_nip05}$ foi refutada pelos dados, pois mesmo entre contas que possuem perfil, membros da WoT configuram NIP-05 e NIP-65 com frequência muito superior, quebrando as três hipóteses de d-separação da Tarefa 2 tanto em \texttt{hc\_bic} quanto em \texttt{pc}).
+    \item \textbf{Colapso de BIC no Algoritmo PC sob grande amostra:} Embora o PC tenha concordado fortemente com o Hill-Climbing no esqueleto não-direcionado ($\text{F1} = 0{,}6957$, com 32 arestas em comum considerando 14 exatas e 18 invertidas; $\text{SHD} = 46$), seu escore BIC degradou drasticamente para $-412.133{,}94$ após 21,8 minutos de execução. Em amostras grandes ($N = 20.944$), o teste $\chi^2$ rejeita independência condicional mesmo para tamanhos de efeito diminutos; somado ao teto \texttt{max\_cond\_vars = 3}, nós como \texttt{author\_burst\_rate} e \texttt{tag\_count} acumularam alto grau de entrada, explodindo o termo de penalidade $-\frac{k_G}{2}\log n$.
+    \item \textbf{Inversões por Equivalência de Markov:} Sem restrições de ordenamento causal (\textit{tier constraints}), algoritmos puramente observacionais orientam arestas pela fatoração mais parcimoniosa, não pela causalidade física. Em \texttt{hc\_bic}, 6 arestas do modelo manual apareceram invertidas, destacando-se $\texttt{accepted\_curated} \to \texttt{has\_pow\_nip13}$, $\texttt{relay\_reach} \to \texttt{accepted\_curated}$ e $\texttt{author\_has\_nip05} \to \texttt{author\_has\_profile}$.
+    \item \textbf{Critério de seleção do modelo final:} Adotou-se a estrutura \texttt{hc\_bic} para as Tarefas 4 e 5 por apresentar o maior BIC (melhor equilíbrio entre ajuste empírico e parcimônia) e grau de entrada controlado ($\le 4$), mantendo-se registro explícito das inversões de orientação para a interpretação causal da Tarefa 5.
+\end{enumerate}
+
+% ==============================================================================
+\section{Tarefa 4: Estimação de Parâmetros e Inferência Probabilística}
+% ==============================================================================
+
+\subsection{Máxima Verossimilhança (MLE) vs.\ Estimação Bayesiana (BDeu)}
+
+Sobre a estrutura \texttt{hc\_bic} (que totaliza \textbf{938 células} distribuídas nas 13 CPTs), comparou-se o estimador de Máxima Verossimilhança (MLE) com o estimador Bayesiano usando \textit{prior} Dirichlet uniforme equivalente (BDeu, $\text{ESS} = 10$). Enquanto a MLE produziu \textbf{93 células exatamente iguais a zero (9,91\%)} em combinações raras de pais --- criando risco de travamento por probabilidade nula em consultas condicionais compostas ---, a estimação Bayesiana com BDeu reduziu as células zeradas para \textbf{0 (0,00\%)} sem nenhum \texttt{NaN}, preservando com precisão as frequências empíricas nas regiões densas. Todas as inferências exatas subsequentes foram conduzidas com o algoritmo \textit{Variable Elimination} sobre o modelo ajustado por BDeu.
+
+\subsection{Resultados das Consultas Preditivas, Diagnósticas e de \textit{Explaining Away}}
+
+A Figura~\ref{fig:inference} e as Tabelas~\ref{tab:q1_pred} e~\ref{tab:q2_diag} apresentam os resultados exatos para as perguntas formuladas na Tarefa 1.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{inference_queries.pdf}
+    \caption{Inferência exata sobre a Rede Bayesiana (\texttt{hc\_bic} + BDeu): cenários preditivos da Pergunta 1 (esquerda) e deslocamento posterior de \texttt{author\_burst\_rate} na Pergunta 2 (direita).}
+    \label{fig:inference}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Pergunta 1 (Inferência Preditiva): Probabilidade de aceitação em relays curados e alcance multi-relay por perfil de evidência.}
+\label{tab:q1_pred}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Cenário de Evidência} & $P(\text{curado}=\text{Sim})$ & $P(\text{Amplo})$ & $P(\text{Moderado})$ & $P(\text{Isolado})$ \\
+\midrule
+Marginal (sem evidência) & 19,28\% & 23,17\% & 18,72\% & 58,11\% \\
+\texttt{Fora WoT + Sem PoW} & \textbf{0,05\%} & 2,65\% & 5,53\% & 91,82\% \\
+\texttt{Fora WoT + Com PoW} & \textbf{5,45\%} & \textbf{21,70\%} & 27,64\% & 50,66\% \\
+\texttt{2º Grau WoT + Sem PoW} & 5,86\% & 12,64\% & 41,08\% & 46,28\% \\
+\texttt{1º Grau WoT + Sem PoW} & 50,82\% & 55,13\% & 20,24\% & 24,63\% \\
+\texttt{1º Grau + NIP-65 + NIP-05} & \textbf{60,90\%} & \textbf{65,82\%} & 18,69\% & 15,49\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Interpretação da Pergunta 1:} Para um autor fora da WoT sem Prova de Trabalho, a barreira dos relays curados é praticamente intransponível ($P = 0{,}05\%$) e 91,82\% das notas ficam isoladas em um único relay aberto. Ao anexar PoW (NIP-13), a probabilidade de aceitação salta por um fator de \textbf{109$\times$} (para 5,45\%) e o alcance amplo cresce \textbf{8,2$\times$} (para 21,70\%), reduzindo o isolamento para 50,66\%. Notavelmente, o PoW eleva um autor anônimo periférico a um nível de aceitação praticamente idêntico ao de um autor no 2º grau da WoT sem PoW (5,86\%), mas ainda quase uma ordem de grandeza abaixo do 1º grau da WoT (50,82\%) ou de contas plenamente configuradas com NIP-65 e NIP-05 (60,90\%).
+
+\begin{table}[H]
+\centering
+\caption{Pergunta 2 (Inferência Diagnóstica): Distribuição \textit{prior} vs.\ \textit{posterior} dada a evidência de isolamento total (\texttt{accepted\_curated=Nao}, \texttt{relay\_reach=Isolado}, \texttt{has\_engagement=Nao}).}
+\label{tab:q2_diag}
+\small
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+\textbf{Variável Investigada} & \textbf{Estado} & \textbf{Prior (\%)} & \textbf{Posterior (\%)} & \textbf{Variação (p.p.)} \\
+\midrule
+\texttt{author\_in\_wot} & \texttt{Fora} & 42,97 & \textbf{74,32} & $+31{,}35$ \\
+ & \texttt{2\_grau} & 25,41 & 19,30 & $-6{,}11$ \\
+ & \texttt{1\_grau} & 31,62 & 6,38 & $-25{,}24$ \\
+\midrule
+\texttt{author\_burst\_rate} & \texttt{Alto} ($>8$/h) & 31,92 & \textbf{39,41} & $+7{,}49$ \\
+ & \texttt{Medio} ($2$--$8$/h) & 33,98 & 18,55 & $-15{,}43$ \\
+ & \texttt{Baixo} ($\le 1$/h) & 34,10 & \textbf{42,04} & $+7{,}94$ \\
+\midrule
+\texttt{tag\_count} & \texttt{Baixo} ($\le 2$) & 65,55 & \textbf{74,54} & $+8{,}99$ \\
+ & \texttt{Medio} ($3$) & 8,45 & 3,50 & $-4{,}95$ \\
+ & \texttt{Alto} ($>3$) & 26,00 & 21,96 & $-4{,}04$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Interpretação da Pergunta 2 e \textit{Explaining Away}:} O diagnóstico probabilístico sobre notas totalmente isoladas revela uma assinatura comportamental não trivial. Além da forte concentração fora da WoT (74,32\%), o padrão de \texttt{author\_burst\_rate} torna-se \textbf{bimodal}: crescem simultaneamente as rajadas automatizadas (\texttt{Alto}: $+7{,}49$~p.p.) e as contas efêmeras de postagem única (\texttt{Baixo}: $+7{,}94$~p.p.), enquanto a cadência humana regular (\texttt{Medio}) despenca de 33,98\% para 18,55\%. Quanto a \texttt{tag\_count}, contrariando a hipótese intuitiva de \textit{tag-spamming} generalizado, notas isoladas concentram-se em poucas tags (\texttt{Baixo}: 74,54\%), pois contagens médias e altas de tags estão fortemente associadas a conversas ativas em threads dentro da WoT.
+
+Por fim, o teste de \textit{explaining away} sobre \texttt{has\_pow\_nip13 = Sim} (prior de 4,81\%) revelou que, condicionando em \texttt{accepted\_curated = Sim}, a probabilidade posterior sobe tanto para \texttt{Fora da WoT} (14,77\%) quanto, ainda mais intensamente, para \texttt{1º Grau da WoT} (20,29\%). Isso indica que, na rede real atual, a mineração de PoW não é adotada apenas como recurso substitutivo por desconhecidos, mas concentra-se em clientes avançados utilizados por membros experientes já inseridos no núcleo da WoT.
+
+% ==============================================================================
+\section{Tarefa 5: Explicabilidade, Sensibilidade e Análise Contrafactual}
+% ==============================================================================
+
+\subsection{Extração do \textit{Markov Blanket} para Admissão em Relays}
+
+No modelo \texttt{hc\_bic}, o \textit{Markov Blanket} de \texttt{accepted\_curated} (Figura~\ref{fig:mb}) é composto por exatamente \textbf{7 variáveis}:
+\begin{itemize}
+    \item \textbf{Pais (4):} \texttt{author\_in\_wot}, \texttt{author\_uses\_nip65}, \texttt{is\_reply}, \texttt{relay\_reach}.
+    \item \textbf{Filhos (1):} \texttt{has\_pow\_nip13}.
+    \item \textbf{Co-pais (2):} \texttt{author\_has\_nip05}, \texttt{tag\_count}.
+\end{itemize}
+
+Condicionalmente a esse conjunto, \texttt{accepted\_curated} torna-se totalmente independente das \textbf{5 variáveis restantes}: \texttt{author\_burst\_rate}, \texttt{author\_has\_profile}, \texttt{content\_length}, \texttt{has\_engagement} e \texttt{has\_url\_or\_media}. Do ponto de vista de arquitetura de relays, esse resultado demonstra que inspecionar tamanho do texto, presença de links/mídia ou existência bruta de \texttt{kind: 0} não acrescenta informação preditiva adicional uma vez conhecidos os sinais de identidade (\texttt{WoT}, \texttt{NIP-65}, \texttt{NIP-05}) e de protocolo (\texttt{PoW}, \texttt{is\_reply}, \texttt{tag\_count}). Já para \texttt{relay\_reach}, o \textit{Markov Blanket} engloba 11 variáveis, isolando apenas \texttt{has\_pow\_nip13}.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{markov_blanket_accepted.pdf}
+        \caption{\textit{Markov Blanket} de \texttt{accepted\_curated} (vermelho: alvo; azul: pais; verde: filhos; amarelo: co-pais; cinza: isolados).}
+        \label{fig:mb}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{sensitivity_analysis.pdf}
+        \caption{Análise de sensibilidade univariada (amplitude em p.p.\ sobre $P(\text{accepted\_curated}=\text{Sim})$).}
+        \label{fig:sens}
+    \end{subfigure}
+    \caption{Explicabilidade estrutural e paramétrica sobre o modelo aprendido (\texttt{hc\_bic} + BDeu).}
+\end{figure}
+
+\subsection{Análise de Sensibilidade e Explicação de Predição Específica}
+
+Na análise de sensibilidade univariada (Figura~\ref{fig:sens}), os maiores deslocamentos (\textit{swings}) sobre $P(\text{accepted\_curated}=\text{Sim})$ foram exercidos por \texttt{relay\_reach} (70,94~p.p.: de 1,56\% em \texttt{Isolado} para 72,50\% em \texttt{Amplo}), \texttt{has\_pow\_nip13} (63,51~p.p.: 16,23\% $\to$ 79,74\%), \texttt{author\_in\_wot} (55,41~p.p.: 0,05\% $\to$ 55,46\%), \texttt{author\_uses\_nip65} (42,82~p.p.: 0,36\% $\to$ 43,18\%), \texttt{has\_engagement} (40,51~p.p., fora do MB, atuando via \texttt{relay\_reach}) e \texttt{author\_has\_nip05} (40,48~p.p.). As variáveis de conteúdo apresentaram o menor impacto (\texttt{content\_length}: 16,71~p.p.; \texttt{has\_url\_or\_media}: 6,19~p.p.).
+
+\paragraph{Explicação sequencial de um caso concreto:} Considere um evento típico de ruído automatizado com evidências \{\texttt{author\_in\_wot=Fora}, \texttt{author\_has\_profile=Nao}, \texttt{author\_burst\_rate=Alto}, \texttt{tag\_count=Alto}, \texttt{has\_pow\_nip13=Nao}\}. Partindo da taxa base de \textbf{19,28\%}, a observação isolada de \texttt{author\_in\_wot=Fora} colapsa imediatamente $P(\text{accepted\_curated}=\text{Sim})$ para \textbf{0,05\%}; adicionar \texttt{author\_has\_profile=Nao} reduz para \textbf{0,01\%}; \texttt{author\_burst\_rate=Alto} mantém \textbf{0,01\%}; \texttt{tag\_count=Alto} promove leve ajuste para \textbf{0,20\%} (pelo acoplamento com threads); e \texttt{has\_pow\_nip13=Nao} fecha a predição final em \textbf{0,11\%} (variação líquida de $-19{,}17$~p.p.). O rastro sequencial confirma que a ausência de pertencimento à WoT responde por mais de 99\% da redução de probabilidade nesse perfil.
+
+\subsection{Análise Contrafactual (\textit{do-calculus}) e Implicação Metodológica}
+
+Aplicou-se a cirurgia de grafo de Pearl~\cite{pearl2009causality} --- removendo as arestas incidentes no nó intervencionado $X$ e fixando sua CPT de forma determinística --- para contrastar a inferência observacional $P(Y \mid X=x)$ com a inferência intervencionista $P(Y \mid do(X=x))$ (Tabela~\ref{tab:do_calc}).
+
+\begin{table}[H]
+\centering
+\caption{Comparação entre efeito observacional $P(\text{curado}=\text{Sim} \mid X=x)$ e efeito intervencionista $P(\text{curado}=\text{Sim} \mid do(X=x))$ sob o DAG aprendido (\texttt{hc\_bic}; taxa base = 19,28\%).}
+\label{tab:do_calc}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Intervenção} & \textbf{Observacional} & \textbf{Intervencionista (\texttt{do})} & \textbf{Dif.\ (\texttt{do} $-$ Obs.)} & \textbf{Lift vs.\ Base} \\
+\midrule
+$do(\texttt{author\_in\_wot} = \texttt{1\_grau})$ & 55,46\% & \textbf{44,01\%} & $-11{,}44$~p.p. & $+24{,}73$~p.p. \\
+$do(\texttt{author\_in\_wot} = \texttt{2\_grau})$ & 6,79\% & 6,63\% & $-0{,}16$~p.p. & $-12{,}66$~p.p. \\
+$do(\texttt{author\_in\_wot} = \texttt{Fora})$ & 0,05\% & \textbf{0,28\%} & $+0{,}23$~p.p. & $-19{,}00$~p.p. \\
+$do(\texttt{author\_has\_nip05} = \texttt{Sim})$ & 44,47\% & \textbf{44,47\%} & $0{,}00$~p.p. & $+25{,}19$~p.p. \\
+$do(\texttt{author\_uses\_nip65} = \texttt{Sim})$ & 43,18\% & 21,93\% & $-21{,}25$~p.p. & $+2{,}65$~p.p. \\
+$do(\texttt{tag\_count} = \texttt{Alto})$ & 33,30\% & 22,19\% & $-11{,}11$~p.p. & $+2{,}91$~p.p. \\
+$do(\texttt{has\_pow\_nip13} = \texttt{Sim})$ & 79,74\% & \textbf{19,28\%} & $-60{,}46$~p.p. & $0{,}00$~p.p. \\
+$do(\texttt{author\_burst\_rate} = \texttt{Alto})$ & 9,13\% & 19,28\% & $+10{,}15$~p.p. & $0{,}00$~p.p. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A Tabela~\ref{tab:do_calc} sintetiza dois resultados fundamentais para a engenharia do protocolo e para a teoria de inferência causal:
+
+\begin{enumerate}
+    \item \textbf{Desconfundimento da reputação e do roteamento Outbox:} Em $do(\texttt{author\_in\_wot} = \texttt{1\_grau})$, o efeito cai de 55,46\% (observacional) para 44,01\% (intervencionista, $-11{,}44$~p.p.), removendo o confundimento parcial vindo de \texttt{author\_has\_nip05}, mas mantendo um ganho causal massivo ($+24{,}73$~p.p. sobre a base; e colapso para 0,28\% em $do(\texttt{Fora})$). Em contraste, para \texttt{author\_uses\_nip65}, quase todo o salto observacional (43,18\%) decorre de confundimento pela WoT: ao intervir isoladamente ($do(\texttt{NIP-65}=\text{Sim})$), o ganho real cai para apenas $+2{,}65$~p.p. (21,93\%).
+    \item \textbf{Dependência crítica da orientação causal no \textit{do-calculus}:} A intervenção $do(\texttt{has\_pow\_nip13} = \texttt{Sim})$ produziu ganho exatamente nulo (19,28\% vs.\ 79,74\% observacional). Esse contraste dramático não implica que PoW não funcione em relays que exigem NIP-13, mas expõe um limite estrutural clássico: como o Hill-Climbing sem restrições orientou $\texttt{accepted\_curated} \to \texttt{has\_pow\_nip13}$ (fazendo do PoW um nó folha filho de \texttt{accepted\_curated}), a cirurgia de grafo em um filho deixa seu ancestral matematicamente inalterado. O mesmo ocorre para \texttt{author\_burst\_rate}. Conclui-se que, enquanto um DAG aprendido puramente por BIC é ótimo para \textit{predição observacional}, a avaliação confiável de políticas contrafactuais de um novo relay exige impor restrições temporais/causais (\textit{blacklist} proibindo arestas de desfecho para evento/autor) durante a fase de aprendizado estrutural.
+\end{enumerate}
+
+% ==============================================================================
+\section{Conclusão e Recomendações de Engenharia}
+% ==============================================================================
+
+A modelagem probabilística sobre 20.944 eventos reais do protocolo Nostr demonstrou que a dinâmica de admissão e propagação atual é fortemente dominada pela topologia social (\textit{Web of Trust} de 1º grau), sendo pouco sensível a heurísticas superficiais de conteúdo. Para o projeto de relays comunitários resistentes a spam, os resultados apontam uma arquitetura híbrida em duas camadas: (i) admissão direta em memória $O(1)$ para chaves no 1º grau da WoT; e (ii) exigência de Prova de Trabalho (NIP-13) combinada a controle de taxa para contas fora da WoT --- cujo efeito empírico observado já equipara a periferia ao 2º grau da rede social ---, dispensando consultas custosas de conteúdo ou perfis brutos que permaneceram fora do \textit{Markov Blanket} de aceitação. Como trabalho futuro, recomenda-se incorporar restrições causais por camada (\textit{tier constraints}) no algoritmo de busca estrutural e ajustar a calibração de dificuldade de bits do NIP-13 por curvas de custo computacional.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
