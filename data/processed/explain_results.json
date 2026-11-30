@@ -1,0 +1,359 @@
+{
+  "model_used": "hc_bic",
+  "baseline_p_accepted_sim": 0.1928,
+  "markov_blanket_accepted_curated": {
+    "target": "accepted_curated",
+    "parents": [
+      "author_in_wot",
+      "author_uses_nip65",
+      "is_reply",
+      "relay_reach"
+    ],
+    "children": [
+      "has_pow_nip13"
+    ],
+    "co_parents": [
+      "author_has_nip05",
+      "tag_count"
+    ],
+    "markov_blanket": [
+      "author_has_nip05",
+      "author_in_wot",
+      "author_uses_nip65",
+      "has_pow_nip13",
+      "is_reply",
+      "relay_reach",
+      "tag_count"
+    ],
+    "conditionally_independent_outside_mb": [
+      "author_burst_rate",
+      "author_has_profile",
+      "content_length",
+      "has_engagement",
+      "has_url_or_media"
+    ]
+  },
+  "markov_blanket_relay_reach": {
+    "target": "relay_reach",
+    "parents": [
+      "author_has_nip05",
+      "author_has_profile",
+      "author_in_wot",
+      "author_uses_nip65"
+    ],
+    "children": [
+      "accepted_curated",
+      "author_burst_rate",
+      "has_engagement",
+      "has_url_or_media",
+      "is_reply",
+      "tag_count"
+    ],
+    "co_parents": [
+      "content_length",
+      "has_url_or_media",
+      "is_reply",
+      "tag_count"
+    ],
+    "markov_blanket": [
+      "accepted_curated",
+      "author_burst_rate",
+      "author_has_nip05",
+      "author_has_profile",
+      "author_in_wot",
+      "author_uses_nip65",
+      "content_length",
+      "has_engagement",
+      "has_url_or_media",
+      "is_reply",
+      "tag_count"
+    ],
+    "conditionally_independent_outside_mb": [
+      "has_pow_nip13"
+    ]
+  },
+  "sensitivity_analysis": [
+    {
+      "variable": "relay_reach",
+      "in_markov_blanket": true,
+      "min_prob": 0.0156,
+      "max_prob": 0.725,
+      "swing": 0.7094,
+      "by_state": {
+        "Amplo": 0.725,
+        "Isolado": 0.0156,
+        "Moderado": 0.0842
+      }
+    },
+    {
+      "variable": "has_pow_nip13",
+      "in_markov_blanket": true,
+      "min_prob": 0.1623,
+      "max_prob": 0.7974,
+      "swing": 0.6351,
+      "by_state": {
+        "Nao": 0.1623,
+        "Sim": 0.7974
+      }
+    },
+    {
+      "variable": "author_in_wot",
+      "in_markov_blanket": true,
+      "min_prob": 0.0005,
+      "max_prob": 0.5546,
+      "swing": 0.5541,
+      "by_state": {
+        "1_grau": 0.5546,
+        "2_grau": 0.0679,
+        "Fora": 0.0005
+      }
+    },
+    {
+      "variable": "author_uses_nip65",
+      "in_markov_blanket": true,
+      "min_prob": 0.0036,
+      "max_prob": 0.4318,
+      "swing": 0.4282,
+      "by_state": {
+        "Nao": 0.0036,
+        "Sim": 0.4318
+      }
+    },
+    {
+      "variable": "has_engagement",
+      "in_markov_blanket": false,
+      "min_prob": 0.0941,
+      "max_prob": 0.4992,
+      "swing": 0.4051,
+      "by_state": {
+        "Nao": 0.0941,
+        "Sim": 0.4992
+      }
+    },
+    {
+      "variable": "author_has_nip05",
+      "in_markov_blanket": true,
+      "min_prob": 0.0399,
+      "max_prob": 0.4447,
+      "swing": 0.4048,
+      "by_state": {
+        "Nao": 0.0399,
+        "Sim": 0.4447
+      }
+    },
+    {
+      "variable": "author_has_profile",
+      "in_markov_blanket": false,
+      "min_prob": 0.0003,
+      "max_prob": 0.3104,
+      "swing": 0.3101,
+      "by_state": {
+        "Nao": 0.0003,
+        "Sim": 0.3104
+      }
+    },
+    {
+      "variable": "tag_count",
+      "in_markov_blanket": true,
+      "min_prob": 0.1088,
+      "max_prob": 0.4131,
+      "swing": 0.3043,
+      "by_state": {
+        "Alto": 0.333,
+        "Baixo": 0.1088,
+        "Medio": 0.4131
+      }
+    },
+    {
+      "variable": "is_reply",
+      "in_markov_blanket": true,
+      "min_prob": 0.1073,
+      "max_prob": 0.4102,
+      "swing": 0.3029,
+      "by_state": {
+        "Nao": 0.1073,
+        "Sim": 0.4102
+      }
+    },
+    {
+      "variable": "author_burst_rate",
+      "in_markov_blanket": false,
+      "min_prob": 0.0913,
+      "max_prob": 0.3257,
+      "swing": 0.2344,
+      "by_state": {
+        "Alto": 0.0913,
+        "Baixo": 0.1555,
+        "Medio": 0.3257
+      }
+    },
+    {
+      "variable": "content_length",
+      "in_markov_blanket": false,
+      "min_prob": 0.1339,
+      "max_prob": 0.301,
+      "swing": 0.1671,
+      "by_state": {
+        "Alto": 0.1396,
+        "Baixo": 0.301,
+        "Medio": 0.1339
+      }
+    },
+    {
+      "variable": "has_url_or_media",
+      "in_markov_blanket": false,
+      "min_prob": 0.1516,
+      "max_prob": 0.2135,
+      "swing": 0.0619,
+      "by_state": {
+        "Nao": 0.2135,
+        "Sim": 0.1516
+      }
+    }
+  ],
+  "counterfactuals_do_calculus": [
+    {
+      "intervention": "do(author_in_wot = 1_grau)",
+      "p_observational": 0.5546,
+      "p_interventional_do": 0.4401,
+      "diff_do_minus_obs": -0.1144,
+      "lift_vs_baseline": 0.2473
+    },
+    {
+      "intervention": "do(author_in_wot = 2_grau)",
+      "p_observational": 0.0679,
+      "p_interventional_do": 0.0663,
+      "diff_do_minus_obs": -0.0016,
+      "lift_vs_baseline": -0.1266
+    },
+    {
+      "intervention": "do(author_in_wot = Fora)",
+      "p_observational": 0.0005,
+      "p_interventional_do": 0.0028,
+      "diff_do_minus_obs": 0.0023,
+      "lift_vs_baseline": -0.19
+    },
+    {
+      "intervention": "do(has_pow_nip13 = Sim)",
+      "p_observational": 0.7974,
+      "p_interventional_do": 0.1928,
+      "diff_do_minus_obs": -0.6046,
+      "lift_vs_baseline": 0.0
+    },
+    {
+      "intervention": "do(has_pow_nip13 = Nao)",
+      "p_observational": 0.1623,
+      "p_interventional_do": 0.1928,
+      "diff_do_minus_obs": 0.0305,
+      "lift_vs_baseline": 0.0
+    },
+    {
+      "intervention": "do(author_burst_rate = Baixo)",
+      "p_observational": 0.1555,
+      "p_interventional_do": 0.1928,
+      "diff_do_minus_obs": 0.0374,
+      "lift_vs_baseline": 0.0
+    },
+    {
+      "intervention": "do(author_burst_rate = Alto)",
+      "p_observational": 0.0913,
+      "p_interventional_do": 0.1928,
+      "diff_do_minus_obs": 0.1015,
+      "lift_vs_baseline": 0.0
+    },
+    {
+      "intervention": "do(author_has_nip05 = Sim)",
+      "p_observational": 0.4447,
+      "p_interventional_do": 0.4447,
+      "diff_do_minus_obs": 0.0,
+      "lift_vs_baseline": 0.2519
+    },
+    {
+      "intervention": "do(author_uses_nip65 = Sim)",
+      "p_observational": 0.4318,
+      "p_interventional_do": 0.2193,
+      "diff_do_minus_obs": -0.2125,
+      "lift_vs_baseline": 0.0265
+    },
+    {
+      "intervention": "do(tag_count = Alto)",
+      "p_observational": 0.333,
+      "p_interventional_do": 0.2219,
+      "diff_do_minus_obs": -0.1111,
+      "lift_vs_baseline": 0.0291
+    }
+  ],
+  "specific_case_explanation": {
+    "evidence": {
+      "author_in_wot": "Fora",
+      "author_has_profile": "Nao",
+      "author_burst_rate": "Alto",
+      "tag_count": "Alto",
+      "has_pow_nip13": "Nao"
+    },
+    "sequential_update_trace": [
+      {
+        "step": "Baseline (sem evidência)",
+        "p_accepted_sim": 0.1928
+      },
+      {
+        "step": "+ author_in_wot=Fora",
+        "p_accepted_sim": 0.0005
+      },
+      {
+        "step": "+ author_has_profile=Nao",
+        "p_accepted_sim": 0.0001
+      },
+      {
+        "step": "+ author_burst_rate=Alto",
+        "p_accepted_sim": 0.0001
+      },
+      {
+        "step": "+ tag_count=Alto",
+        "p_accepted_sim": 0.002
+      },
+      {
+        "step": "+ has_pow_nip13=Nao",
+        "p_accepted_sim": 0.0011
+      }
+    ],
+    "influence_paths_to_target": {
+      "author_in_wot": [
+        "author_in_wot -- author_has_profile -- author_burst_rate -- relay_reach -- accepted_curated",
+        "author_in_wot -- author_has_profile -- relay_reach -- author_uses_nip65 -- accepted_curated",
+        "author_in_wot -- author_has_profile -- relay_reach -- accepted_curated",
+        "author_in_wot -- author_has_profile -- relay_reach -- is_reply -- accepted_curated",
+        "author_in_wot -- author_has_profile -- has_engagement -- relay_reach -- accepted_curated"
+      ],
+      "author_has_profile": [
+        "author_has_profile -- author_in_wot -- author_uses_nip65 -- relay_reach -- accepted_curated",
+        "author_has_profile -- author_in_wot -- author_uses_nip65 -- has_pow_nip13 -- accepted_curated",
+        "author_has_profile -- author_in_wot -- author_uses_nip65 -- accepted_curated",
+        "author_has_profile -- author_in_wot -- relay_reach -- author_uses_nip65 -- accepted_curated",
+        "author_has_profile -- author_in_wot -- relay_reach -- accepted_curated"
+      ],
+      "author_burst_rate": [
+        "author_burst_rate -- author_has_profile -- author_in_wot -- author_uses_nip65 -- accepted_curated",
+        "author_burst_rate -- author_has_profile -- author_in_wot -- relay_reach -- accepted_curated",
+        "author_burst_rate -- author_has_profile -- author_in_wot -- is_reply -- accepted_curated",
+        "author_burst_rate -- author_has_profile -- author_in_wot -- accepted_curated",
+        "author_burst_rate -- author_has_profile -- relay_reach -- author_in_wot -- accepted_curated"
+      ],
+      "tag_count": [
+        "tag_count -- author_in_wot -- author_has_profile -- relay_reach -- accepted_curated",
+        "tag_count -- author_in_wot -- author_has_profile -- author_uses_nip65 -- accepted_curated",
+        "tag_count -- author_in_wot -- author_uses_nip65 -- relay_reach -- accepted_curated",
+        "tag_count -- author_in_wot -- author_uses_nip65 -- has_pow_nip13 -- accepted_curated",
+        "tag_count -- author_in_wot -- author_uses_nip65 -- accepted_curated"
+      ],
+      "has_pow_nip13": [
+        "has_pow_nip13 -- author_has_nip05 -- author_in_wot -- author_uses_nip65 -- accepted_curated",
+        "has_pow_nip13 -- author_has_nip05 -- author_in_wot -- relay_reach -- accepted_curated",
+        "has_pow_nip13 -- author_has_nip05 -- author_in_wot -- is_reply -- accepted_curated",
+        "has_pow_nip13 -- author_has_nip05 -- author_in_wot -- accepted_curated",
+        "has_pow_nip13 -- author_has_nip05 -- author_has_profile -- author_in_wot -- accepted_curated"
+      ]
+    },
+    "natural_language_explanation": "Para um evento publicado por um autor com perfil {'author_in_wot': 'Fora', 'author_has_profile': 'Nao', 'author_burst_rate': 'Alto', 'tag_count': 'Alto', 'has_pow_nip13': 'Nao'}, a rede estima P(accepted_curated = Sim) = 0.11%, frente à taxa base de 19.28% (variação de -19.17 pontos percentuais). O Markov Blanket aprendido de 'accepted_curated' contém 7 variáveis (author_has_nip05, author_in_wot, author_uses_nip65, has_pow_nip13, is_reply, relay_reach, tag_count), isolando o desfecho de 5 variáveis restantes. Na análise de sensibilidade, os fatores com maior poder de deslocamento sobre a aceitação são relay_reach, has_pow_nip13, author_in_wot."
+  }
+}

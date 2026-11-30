@@ -1,0 +1,269 @@
+{
+  "n_events": 20944,
+  "n_unique_authors": 4732,
+  "min_age_hours": 6.0,
+  "panel_relays": {
+    "wss://nos.lol": "open_firehose",
+    "wss://offchain.pub": "open_firehose",
+    "wss://nostr.mom": "open_firehose",
+    "wss://yabu.me": "open_firehose",
+    "wss://nostr.bitcoiner.social": "open_firehose",
+    "wss://nostr.wine": "curated_or_paid",
+    "wss://eden.nostr.land": "curated_or_paid",
+    "wss://pyramid.fiatjaf.com": "curated_or_paid",
+    "wss://wot.utxo.one": "curated_or_paid"
+  },
+  "discretization": {
+    "author_burst_rate": {
+      "method": "quantil_com_empate_no_minimo",
+      "edges": [
+        0.999999,
+        1.0,
+        8.0,
+        207.000001
+      ],
+      "interpretation": {
+        "Baixo": "<= 1.00",
+        "Medio": "(1.00, 8.00]",
+        "Alto": "> 8.00"
+      }
+    },
+    "tag_count": {
+      "method": "qcut_tercis",
+      "edges": [
+        0.0,
+        2.0,
+        3.0,
+        53.0
+      ]
+    },
+    "content_length": {
+      "method": "qcut_tercis",
+      "edges": [
+        0.0,
+        65.0,
+        162.0,
+        31980.0
+      ]
+    }
+  },
+  "marginals": {
+    "author_in_wot": {
+      "Fora": {
+        "count": 9001,
+        "pct": 42.98
+      },
+      "1_grau": {
+        "count": 6622,
+        "pct": 31.62
+      },
+      "2_grau": {
+        "count": 5321,
+        "pct": 25.41
+      }
+    },
+    "author_has_profile": {
+      "Sim": {
+        "count": 13005,
+        "pct": 62.09
+      },
+      "Nao": {
+        "count": 7939,
+        "pct": 37.91
+      }
+    },
+    "author_has_nip05": {
+      "Nao": {
+        "count": 13032,
+        "pct": 62.22
+      },
+      "Sim": {
+        "count": 7912,
+        "pct": 37.78
+      }
+    },
+    "author_uses_nip65": {
+      "Nao": {
+        "count": 11690,
+        "pct": 55.82
+      },
+      "Sim": {
+        "count": 9254,
+        "pct": 44.18
+      }
+    },
+    "author_burst_rate": {
+      "Baixo": {
+        "count": 7230,
+        "pct": 34.52
+      },
+      "Medio": {
+        "count": 7036,
+        "pct": 33.59
+      },
+      "Alto": {
+        "count": 6678,
+        "pct": 31.89
+      }
+    },
+    "is_reply": {
+      "Nao": {
+        "count": 15073,
+        "pct": 71.97
+      },
+      "Sim": {
+        "count": 5871,
+        "pct": 28.03
+      }
+    },
+    "has_pow_nip13": {
+      "Nao": {
+        "count": 19921,
+        "pct": 95.12
+      },
+      "Sim": {
+        "count": 1023,
+        "pct": 4.88
+      }
+    },
+    "tag_count": {
+      "Baixo": {
+        "count": 13714,
+        "pct": 65.48
+      },
+      "Alto": {
+        "count": 5458,
+        "pct": 26.06
+      },
+      "Medio": {
+        "count": 1772,
+        "pct": 8.46
+      }
+    },
+    "content_length": {
+      "Baixo": {
+        "count": 7148,
+        "pct": 34.13
+      },
+      "Alto": {
+        "count": 6973,
+        "pct": 33.29
+      },
+      "Medio": {
+        "count": 6823,
+        "pct": 32.58
+      }
+    },
+    "has_url_or_media": {
+      "Nao": {
+        "count": 13905,
+        "pct": 66.39
+      },
+      "Sim": {
+        "count": 7039,
+        "pct": 33.61
+      }
+    },
+    "accepted_curated": {
+      "Nao": {
+        "count": 16980,
+        "pct": 81.07
+      },
+      "Sim": {
+        "count": 3964,
+        "pct": 18.93
+      }
+    },
+    "relay_reach": {
+      "Isolado": {
+        "count": 12174,
+        "pct": 58.13
+      },
+      "Amplo": {
+        "count": 4851,
+        "pct": 23.16
+      },
+      "Moderado": {
+        "count": 3919,
+        "pct": 18.71
+      }
+    },
+    "has_engagement": {
+      "Nao": {
+        "count": 15903,
+        "pct": 75.93
+      },
+      "Sim": {
+        "count": 5041,
+        "pct": 24.07
+      }
+    }
+  },
+  "nip65_panel_coverage": {
+    "authors_with_nip65_urls": 1434,
+    "authors_covered_by_panel": 1297,
+    "panel_coverage_pct": 90.45,
+    "top_15_declared_relays": [
+      {
+        "relay_url": "wss://nos.lol",
+        "authors": 1062
+      },
+      {
+        "relay_url": "wss://relay.damus.io",
+        "authors": 849
+      },
+      {
+        "relay_url": "wss://relay.primal.net",
+        "authors": 748
+      },
+      {
+        "relay_url": "wss://nostr.wine",
+        "authors": 435
+      },
+      {
+        "relay_url": "wss://nostr.mom",
+        "authors": 409
+      },
+      {
+        "relay_url": "wss://relay.snort.social",
+        "authors": 386
+      },
+      {
+        "relay_url": "wss://nostr.bitcoiner.social",
+        "authors": 309
+      },
+      {
+        "relay_url": "wss://nostr.land",
+        "authors": 279
+      },
+      {
+        "relay_url": "wss://relay.nostr.band",
+        "authors": 262
+      },
+      {
+        "relay_url": "wss://purplepag.es",
+        "authors": 222
+      },
+      {
+        "relay_url": "wss://yabu.me",
+        "authors": 193
+      },
+      {
+        "relay_url": "wss://eden.nostr.land",
+        "authors": 182
+      },
+      {
+        "relay_url": "wss://offchain.pub",
+        "authors": 178
+      },
+      {
+        "relay_url": "wss://relay-jp.nostr.wirednet.jp",
+        "authors": 158
+      },
+      {
+        "relay_url": "wss://relay.ditto.pub",
+        "authors": 147
+      }
+    ]
+  }
+}

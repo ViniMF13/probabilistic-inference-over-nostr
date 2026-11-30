@@ -1,0 +1,151 @@
+{
+  "model_used": "hc_bic",
+  "parameter_estimation_comparison": {
+    "mle": {
+      "total_cpd_cells": 938,
+      "zero_cells": 93,
+      "nan_cells": 0
+    },
+    "bdeu_ess10": {
+      "total_cpd_cells": 938,
+      "zero_cells": 0,
+      "nan_cells": 0
+    }
+  },
+  "question_1_predictive": {
+    "Marginal (sem evidência)": {
+      "evidence": {},
+      "accepted_curated": {
+        "Nao": 0.8072,
+        "Sim": 0.1928
+      },
+      "relay_reach": {
+        "Amplo": 0.2317,
+        "Isolado": 0.5811,
+        "Moderado": 0.1872
+      }
+    },
+    "Fora WoT + Sem PoW": {
+      "evidence": {
+        "author_in_wot": "Fora",
+        "has_pow_nip13": "Nao"
+      },
+      "accepted_curated": {
+        "Nao": 0.9995,
+        "Sim": 0.0005
+      },
+      "relay_reach": {
+        "Amplo": 0.0265,
+        "Isolado": 0.9182,
+        "Moderado": 0.0553
+      }
+    },
+    "Fora WoT + Com PoW": {
+      "evidence": {
+        "author_in_wot": "Fora",
+        "has_pow_nip13": "Sim"
+      },
+      "accepted_curated": {
+        "Nao": 0.9455,
+        "Sim": 0.0545
+      },
+      "relay_reach": {
+        "Amplo": 0.217,
+        "Isolado": 0.5066,
+        "Moderado": 0.2764
+      }
+    },
+    "2º Grau WoT + Sem PoW": {
+      "evidence": {
+        "author_in_wot": "2_grau",
+        "has_pow_nip13": "Nao"
+      },
+      "accepted_curated": {
+        "Nao": 0.9414,
+        "Sim": 0.0586
+      },
+      "relay_reach": {
+        "Amplo": 0.1264,
+        "Isolado": 0.4628,
+        "Moderado": 0.4108
+      }
+    },
+    "1º Grau WoT + Sem PoW": {
+      "evidence": {
+        "author_in_wot": "1_grau",
+        "has_pow_nip13": "Nao"
+      },
+      "accepted_curated": {
+        "Nao": 0.4918,
+        "Sim": 0.5082
+      },
+      "relay_reach": {
+        "Amplo": 0.5513,
+        "Isolado": 0.2463,
+        "Moderado": 0.2024
+      }
+    },
+    "1º Grau + NIP-65 + NIP-05": {
+      "evidence": {
+        "author_in_wot": "1_grau",
+        "author_uses_nip65": "Sim",
+        "author_has_nip05": "Sim"
+      },
+      "accepted_curated": {
+        "Nao": 0.391,
+        "Sim": 0.609
+      },
+      "relay_reach": {
+        "Amplo": 0.6582,
+        "Isolado": 0.1549,
+        "Moderado": 0.1869
+      }
+    }
+  },
+  "question_2_diagnostic": {
+    "prior_burst_rate": {
+      "Alto": 0.3192,
+      "Baixo": 0.341,
+      "Medio": 0.3398
+    },
+    "posterior_burst_rate": {
+      "Alto": 0.3941,
+      "Baixo": 0.4204,
+      "Medio": 0.1855
+    },
+    "prior_tag_count": {
+      "Alto": 0.26,
+      "Baixo": 0.6555,
+      "Medio": 0.0845
+    },
+    "posterior_tag_count": {
+      "Alto": 0.2196,
+      "Baixo": 0.7454,
+      "Medio": 0.035
+    },
+    "prior_wot": {
+      "1_grau": 0.3162,
+      "2_grau": 0.2541,
+      "Fora": 0.4297
+    },
+    "posterior_wot": {
+      "1_grau": 0.0638,
+      "2_grau": 0.193,
+      "Fora": 0.7432
+    }
+  },
+  "question_3_explaining_away": {
+    "Prior has_pow_nip13": {
+      "Nao": 0.9519,
+      "Sim": 0.0481
+    },
+    "Aceito em curado + 1º Grau": {
+      "Nao": 0.7971,
+      "Sim": 0.2029
+    },
+    "Aceito em curado + Fora WoT": {
+      "Nao": 0.8523,
+      "Sim": 0.1477
+    }
+  }
+}
