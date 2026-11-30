@@ -1,0 +1,54 @@
+# =============================================================================
+# DAG Manual Elicitado por Conhecimento de Domínio (13 Variáveis, 21 Arestas)
+# =============================================================================
+# Arquitetura em 3 camadas causais:
+#   Camada 1 (Autor)    -> Identidade, reputação social e regime operacional
+#   Camada 2 (Evento)   -> Sinais inspecionáveis localmente no payload NIP-01/13
+#   Camada 3 (Desfecho) -> Resposta coletiva de admissão, replicação e engajamento
+
+nodes:
+  - author_in_wot
+  - author_has_profile
+  - author_has_nip05
+  - author_uses_nip65
+  - author_burst_rate
+  - is_reply
+  - has_pow_nip13
+  - tag_count
+  - content_length
+  - has_url_or_media
+  - accepted_curated
+  - relay_reach
+  - has_engagement
+
+edges:
+  # --- Camada 1: Relações de identidade e comportamento do autor ---
+  - [author_in_wot, author_has_profile]     # Contas na WoT tendem a publicar kind:0
+  - [author_has_profile, author_has_nip05]  # NIP-05 reside no JSON do perfil kind:0
+  - [author_in_wot, author_uses_nip65]      # Usuários orgânicos adotam modelo Outbox (kind:10002)
+  - [author_in_wot, author_burst_rate]      # Bots fora da WoT geram rajadas anômalas
+
+  # --- Camada 1 -> Camada 2 e internas à Camada 2: Estrutura do evento ---
+  - [author_burst_rate, tag_count]          # Spam em rajada infla menções/hashtags
+  - [author_burst_rate, has_url_or_media]   # Campanhas automatizadas frequentemente embutem URLs
+  - [is_reply, tag_count]                   # Controle NIP-10: threads carregam tags 'e' e 'p'
+  - [is_reply, content_length]              # Respostas costumam ter extensão distinta de posts raiz
+
+  # --- Camadas 1 e 2 -> Camada 3: Admissão em relays curados/pagos ---
+  - [author_in_wot, accepted_curated]       # Filtros WoT/whitelists admitem contas conhecidas
+  - [author_has_nip05, accepted_curated]    # Identidade DNS atua como sinal de custo/reputação
+  - [author_burst_rate, accepted_curated]   # Rate-limiting bloqueia rajadas intensas
+  - [has_pow_nip13, accepted_curated]       # Colisor com WoT: custo computacional NIP-13
+  - [tag_count, accepted_curated]           # Relays rejeitam excesso de tags (max_event_tags)
+
+  # --- Propagação em múltiplos relays (relay_reach) ---
+  - [accepted_curated, relay_reach]         # Aceitação em curados amplia diretamente o alcance
+  - [author_uses_nip65, relay_reach]        # Clientes Outbox replicam para múltiplos relays
+  - [author_in_wot, relay_reach]            # Relays e seguidores espelham mais autores da WoT
+
+  # --- Desfecho final: Engajamento na janela fixa de 6 horas ---
+  - [relay_reach, has_engagement]           # Maior visibilidade eleva a chance de interação
+  - [accepted_curated, has_engagement]      # Clientes filtrados priorizam feeds de relays curados
+  - [author_in_wot, has_engagement]         # Audiência pré-existente de seguidores
+  - [content_length, has_engagement]        # Conteúdo substantivo vs. ruído curto
+  - [has_url_or_media, has_engagement]      # Mídia e links alteram taxa de resposta/reação
